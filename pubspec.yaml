@@ -1,7 +1,6 @@
 name: e_commerce_flutter
 description: E-Commerce App built in flutter using GetX
 
-
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -13,30 +12,40 @@ dependencies:
   flutter:
     sdk: flutter
 
-
-  get: ^4.6.6
-  bottom_navy_bar: ^6.0.0
-  smooth_page_indicator: ^1.1.0
+  get: ^4.7.2
+  bottom_navy_bar: ^6.1.0
+  smooth_page_indicator: ^1.2.1
   flutter_rating_bar: ^4.0.1
-  font_awesome_flutter: ^10.7.0
+  font_awesome_flutter: ^10.9.0
   animations: ^2.0.11
-  provider: ^6.1.2
+  provider: ^6.1.5
+  dropdown_button2: ^2.3.9
+  flutter_cart: ^0.0.9
+  get_storage: ^2.1.1
+  flutter_login: ^5.1.0
+  webview_flutter: ^4.13.0
+  flutter_stripe: ^11.5.0
+  razorpay_flutter: ^1.4.0
+  onesignal_flutter: ^5.3.4
+
+  freezed_annotation: ^2.4.1
+  source_gen: ^2.0.0
+  build_runner: ^2.5.4
+  analyzer: ^7.7.1  # <-- downgraded here
 
 dev_dependencies:
-  flutter_lints: ^3.0.1
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  flutter_launcher_icons: ^0.13.1
+  flutter_launcher_icons: ^0.14.4
 
 flutter_launcher_icons:
   android: "launcher_icon"
   image_path: "assets/images/logo.png"
-  adaptive_icon_background : "#ffffff"
-  adaptive_icon_foreground : "assets/images/logo.png"
-
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: "assets/images/logo.png"
 
 flutter:
-
   uses-material-design: true
 
   assets:

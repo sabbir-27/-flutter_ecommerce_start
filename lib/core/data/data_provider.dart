@@ -1,13 +1,17 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import '../../../models/category.dart';
 import '../../models/api_response.dart';
 import '../../models/brand.dart';
+import '../../models/order.dart';
 import '../../models/poster.dart';
 import '../../models/product.dart';
 import '../../models/sub_category.dart';
+import '../../models/user.dart';
 import '../../services/http_services.dart';
+import '../../utility/constants.dart';
 import '../../utility/snack_bar_helper.dart';
 
 class DataProvider extends ChangeNotifier {
@@ -31,11 +35,17 @@ class DataProvider extends ChangeNotifier {
   List<Product> _allProducts = [];
   List<Product> _filteredProducts = [];
   List<Product> get products => _filteredProducts;
+  List<Product> get allProducts => _allProducts;
 
 
   List<Poster> _allPosters = [];
   List<Poster> _filteredPosters = [];
   List<Poster> get posters => _filteredPosters;
+
+
+  List<Order> _allOrders = [];
+  List<Order> _filteredOrders = [];
+  List<Order> get orders => _filteredOrders;
 
 
 
@@ -68,12 +78,12 @@ class DataProvider extends ChangeNotifier {
     return _filteredCategories;
   }
 
-  void filterCategories(String keyword) {
-    if (keyword.isEmpty) {
+  void filteredCategories (String keyword){
+    if(keyword.isEmpty) {
       _filteredCategories = List.from(_allCategories);
-    } else {
-      final lowerKeyword = keyword.toLowerCase();
-      _filteredCategories = _allCategories.where((category) {
+    }else{
+      final lowerKeyword=keyword.toLowerCase();
+      _filteredCategories= _allCategories.where((category){
         return (category.name ?? '').toLowerCase().contains(lowerKeyword);
       }).toList();
     }
@@ -82,7 +92,7 @@ class DataProvider extends ChangeNotifier {
 
   Future<List<SubCategory>> getAllSubCategory({bool showSnack = false}) async {
     try {
-      Response response = await service.getItems(endpointUrl: 'subCategories');
+      Response response = await service.getItems(endpointUrl: 'subcategories');
       if (response.isOk) {
         ApiResponse<List<SubCategory>> apiResponse = ApiResponse<List<SubCategory>>.fromJson(
           response.body,
@@ -100,19 +110,21 @@ class DataProvider extends ChangeNotifier {
     return _filteredSubCategories;
   }
 
-  void filterSubCategories(String keyword) {
-    if (keyword.isEmpty) {
+  void filteredSubCategories (String keyword){
+    if(keyword.isEmpty) {
       _filteredSubCategories = List.from(_allSubCategories);
-    } else {
-      final lowerKeyword = keyword.toLowerCase();
-      _filteredSubCategories = _allSubCategories.where((subcategory) {
+    }else{
+      final lowerKeyword=keyword.toLowerCase();
+      _filteredSubCategories = _allSubCategories.where((subcategory){
         return (subcategory.name ?? '').toLowerCase().contains(lowerKeyword);
       }).toList();
     }
     notifyListeners();
   }
 
-  Future<List<Brand>> getAllBrands({bool showSnack = false}) async {
+
+
+  Future<List<Brand>>getAllBrands({bool showSnack = false}) async {
     try {
       Response response = await service.getItems(endpointUrl: 'brands');
       if (response.isOk) {
@@ -132,19 +144,17 @@ class DataProvider extends ChangeNotifier {
     return _filteredBrands;
   }
 
-  void filterBrands(String keyword) {
-    if (keyword.isEmpty) {
+  void filteredBrands(String keyword){
+    if(keyword.isEmpty) {
       _filteredBrands = List.from(_allBrands);
-    } else {
-      final lowerKeyword = keyword.toLowerCase();
-      _filteredBrands = _allBrands.where((brand) {
+    }else{
+      final lowerKeyword=keyword.toLowerCase();
+      _filteredBrands = _allBrands.where((brand){
         return (brand.name ?? '').toLowerCase().contains(lowerKeyword);
       }).toList();
     }
     notifyListeners();
   }
-
-
 
   Future<void> getAllProduct({bool showSnack = false}) async {
     try {
@@ -153,12 +163,15 @@ class DataProvider extends ChangeNotifier {
         response.body,
             (json) => (json as List).map((item) => Product.fromJson(item)).toList(),
       );
+
       _allProducts = apiResponse.data ?? [];
-      _filteredProducts = List.from(_allProducts); // Initialize with original data
+      _filteredProducts = List.from(_allProducts);
       notifyListeners();
+
       if (showSnack) SnackBarHelper.showSuccessSnackBar(apiResponse.message);
     } catch (e) {
       if (showSnack) SnackBarHelper.showErrorSnackBar(e.toString());
+      rethrow;  // rethrow after showing snackbar
     }
   }
 
@@ -170,90 +183,60 @@ class DataProvider extends ChangeNotifier {
 
       _filteredProducts = _allProducts.where((product) {
         final productNameContainsKeyword = (product.name ?? '').toLowerCase().contains(lowerKeyword);
-        final categoryNameContainsKeyword =
-            product.proSubCategoryId?.name?.toLowerCase().contains(lowerKeyword) ?? false;
-        final subCategoryNameContainsKeyword =
-            product.proSubCategoryId?.name?.toLowerCase().contains(lowerKeyword) ?? false;
+        final subCategoryNameContainsKeyword = product.proSubCategoryId?.name?.toLowerCase().contains(lowerKeyword) ?? false;
 
-        //? You can add more conditions here if there are more fields to match against
-        return productNameContainsKeyword || categoryNameContainsKeyword || subCategoryNameContainsKeyword;
+        return productNameContainsKeyword || subCategoryNameContainsKeyword;
       }).toList();
     }
     notifyListeners();
   }
 
-
-
   Future<List<Poster>> getAllPosters({bool showSnack = false}) async {
     try {
+      // এখানে 'products' নয়, 'posters' হওয়া উচিত endpointUrl হিসেবে
       Response response = await service.getItems(endpointUrl: 'posters');
-      if (response.isOk) {
-        ApiResponse<List<Poster>> apiResponse = ApiResponse<List<Poster>>.fromJson(
-          response.body,
-              (json) => (json as List).map((item) => Poster.fromJson(item)).toList(),
-        );
-        _allPosters = apiResponse.data ?? [];
-        _filteredPosters = List.from(_allPosters);
-        notifyListeners();
-        if (showSnack) SnackBarHelper.showSuccessSnackBar(apiResponse.message);
-      }
+
+      ApiResponse<List<Poster>> apiResponse = ApiResponse<List<Poster>>.fromJson(
+        response.body,
+            (json) => (json as List).map((item) => Poster.fromJson(item)).toList(),
+      );
+
+      _allPosters = apiResponse.data ?? [];
+      _filteredPosters = List.from(_allPosters);
+      notifyListeners();
+
+      if (showSnack) SnackBarHelper.showSuccessSnackBar(apiResponse.message);
+      return _allPosters;  // Future ফাংশনে রিটার্ন দিতে ভুলবেন না
     } catch (e) {
       if (showSnack) SnackBarHelper.showErrorSnackBar(e.toString());
       rethrow;
     }
-    return _filteredPosters;
   }
 
-  void filterPosters(String keyword) {
-    if (keyword.isEmpty) {
-      _filteredPosters = List.from(_allPosters);
-    } else {
-      final lowerKeyword = keyword.toLowerCase();
-      _filteredPosters = _allPosters.where((poster) {
-        return (poster.posterName ?? '').toLowerCase().contains(lowerKeyword);
-      }).toList();
+
+
+
+
+  //TODO: should complete getAllOrderByUser
+
+
+  double calculateDiscountPercentage(num originalPrice, num? discountedPrice) {
+    if (originalPrice <= 0) {
+      throw ArgumentError('Original price must be greater than zero.');
     }
-    notifyListeners();
-  }
 
+    //? Ensure discountedPrice is not null; if it is, default to the original price (no discount)
+    num finalDiscountedPrice = discountedPrice ?? originalPrice;
 
-
-  void filterProductsByQuantity(String productQntType) {
-    if (productQntType == 'All Product') {
-      _filteredProducts = List.from(_allProducts);
-    } else if (productQntType == 'Out of Stock') {
-      _filteredProducts = _allProducts.where((product) {
-        //? Filter products with quantity equal to 0 (out of stock)
-        return product.quantity != null && product.quantity == 0;
-      }).toList();
-    } else if (productQntType == 'Limited Stock') {
-      _filteredProducts = _allProducts.where((product) {
-        //? Filter products with quantity equal to 1 (limited stock)
-        return product.quantity != null && product.quantity == 1;
-      }).toList();
-    } else if (productQntType == 'Other Stock') {
-      _filteredProducts = _allProducts.where((product) {
-        //? Filter products with quantity not equal to 0 or 1 (other stock)
-        return product.quantity != null && product.quantity != 0 && product.quantity != 1;
-      }).toList();
-    } else {
-      _filteredProducts = List.from(_allProducts);
+    if (finalDiscountedPrice > originalPrice) {
+     return originalPrice.toDouble();
     }
-    notifyListeners();
+
+    double discount = ((originalPrice - finalDiscountedPrice) / originalPrice) * 100;
+
+    //? Return the discount percentage as an integer
+    return discount;
   }
 
-  int calculateOrdersWithQuantity({int? quantity}) {
-    int totalOrders = 0;
-    //? if targetQuantity is null it return total product
-    if (quantity == null) {
-      totalOrders = _allProducts.length;
-    } else {
-      for (Product product in _allProducts) {
-        if (product.quantity != null && product.quantity == quantity) {
-          totalOrders += 1; // Increment the count if quantity meets or exceeds the target
-        }
-      }
-    }
-    return totalOrders;
-  }
+
 }
